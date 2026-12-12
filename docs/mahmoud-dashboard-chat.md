@@ -22,6 +22,30 @@ My contribution focused on refining MAEEN's dashboard, contract-list access, and
 
 The dashboard and chat connect a clear flow: check a contract's status, open or select it, ask a focused question, and verify the answer against its source. This makes the main contract tasks easier to reach and keeps Q&A grounded in the document.
 
+## Python example: validating a chat question
+
+This standalone example demonstrates Python type hints, input normalization, and validation before a contract question is processed.
+
+```python
+def normalize_question(question: str, max_length: int = 2000) -> str:
+    """Normalize and validate one contract question."""
+    if not isinstance(question, str):
+        raise TypeError("question must be a string")
+    if max_length <= 0:
+        raise ValueError("max_length must be positive")
+
+    normalized = " ".join(question.split())
+    if not normalized:
+        raise ValueError("question cannot be empty")
+    if len(normalized) > max_length:
+        raise ValueError(f"question cannot exceed {max_length} characters")
+
+    return normalized
+
+clean_question = normalize_question("  What are the   renewal terms?  ")
+print(clean_question)
+```
+
 ## Presentation notes
 
 - **Dashboard:** contract status overview, recent contracts, upload action, favorites, and access to the full list.

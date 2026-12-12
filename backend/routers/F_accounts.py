@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from httpx import RequestError
 from pydantic import ValidationError
 from supabase_auth.errors import (
@@ -19,6 +19,29 @@ from services.F_auth_service import (
     resend_signup_code,
 )
 router = APIRouter()
+
+
+@router.delete("/api/auth/me", status_code=204)
+def delete_account(user=Depends(get_current_user)):
+    from services.Y_contract_service import (
+        ContractServiceError, ContractServiceUnavailable, delete_contract, list_contracts,
+    )
+    from services.F_supabase_client import get_supabase_client
+
+    user_id = str(user.id)
+    try:
+        for contract in list_contracts(user_id):
+            delete_contract(user_id, contract["id"])
+        client = get_supabase_client()
+        try:
+            client.auth.admin.delete_user(user_id)
+        finally:
+            client.auth.close()
+    except (RequestError, ContractServiceUnavailable, AuthRetryableError) as error:
+        raise HTTPException(status_code=503, detail="Account deletion could not be completed. Try again.") from error
+    except (ContractServiceError, AuthApiError, AuthUnknownError) as error:
+        raise HTTPException(status_code=502, detail="Account deletion could not be completed. Try again.") from error
+    return Response(status_code=204)
 
 @router.post("/api/auth/register")
 def register(data: RegisterData):

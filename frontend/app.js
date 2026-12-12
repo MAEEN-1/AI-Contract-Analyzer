@@ -123,6 +123,7 @@
       upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/>',
       account: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
       logout: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
+      trash: '<path d="M4 7h16M10 4h4M7 7l1 13h8l1-13M10 11v5m4-5v5"/>',
       summary: '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h4"/>',
       risk: '<path d="M12 3 2 20h20zM12 10v4m0 3v.01"/>',
       source: '<path d="m9 15 6-6m-4.5-2.5 1.6-1.6a3.9 3.9 0 0 1 5.5 5.5l-1.6 1.6m-2.5 5.5-1.6 1.6a3.9 3.9 0 0 1-5.5-5.5l1.6-1.6"/>',
@@ -141,10 +142,10 @@
 
   function brand() {
     return [
-      "<a class='wordmark' href='/' aria-label='", t("MAEEN, home page", "منصة معين، الصفحة الرئيسية"), "'>",
-      "<span class='mark' aria-hidden='true'><svg viewBox='0 0 64 64' fill='none' stroke='currentColor' stroke-width='6' stroke-linecap='round'><path d='M18 39c10-17 16-21 26-17M18 39c12-1 22-3 28-10M18 39l12 9'/></svg></span>",
-      t("<span>MAEEN<small lang='ar'>معين</small></span>", "<span>معين<small lang='en'>MAEEN</small></span>"),
-      "</a>"
+      "<a class='wordmark' href='/'>",
+      "<img class='mark' src='", new URL("maeen-logo.svg", scriptRoot).href, "' width='34' height='34' alt=''>",
+      t("<span>MAEEN <small lang='ar'>معين</small></span>", "<span>معين <small lang='en'>MAEEN</small></span>"),
+      "<span class='sr-only'>", t(", home page", "، الصفحة الرئيسية"), "</span></a>"
     ].join("");
   }
 
@@ -685,7 +686,13 @@
       "<div class='field-row'><span>", t("Email address", "البريد الإلكتروني"), "</span><strong id='account-email' dir='ltr'>—</strong></div>",
       "<div class='field-row'><span>", t("Account status", "حالة الحساب"), "</span><strong>", t("Signed in", "مسجّل الدخول"), "</strong></div>",
       "</div></section>",
-      "<section class='panel panel-pad account-login' aria-labelledby='account-signout-title'><h2 class='section-title' id='account-signout-title'>", t("Sign out", "تسجيل الخروج"), "</h2><p class='muted'>", t("End your session on this device.", "إنهاء الجلسة على هذا الجهاز."), "</p><button class='button button-secondary' type='button' data-sign-out>", t("Sign out", "تسجيل الخروج"), "</button></section>",
+      "<section class='panel panel-pad account-login' aria-labelledby='account-signout-title'><h2 class='section-title' id='account-signout-title'>", t("Sign out", "تسجيل الخروج"), "</h2><p class='muted'>", t("End your session on this device.", "إنهاء الجلسة على هذا الجهاز."), "</p><div class='account-actions'><button class='button button-secondary' type='button' data-sign-out>", t("Sign out", "تسجيل الخروج"), "</button><button class='button button-danger' type='button' id='delete-account'>", t("Delete account", "حذف الحساب"), "</button></div></section>",
+      "<dialog class='account-delete-dialog' id='delete-account-dialog' aria-labelledby='delete-account-title' aria-describedby='delete-account-description'>",
+      "<div class='delete-dialog-icon' aria-hidden='true'>", icon("trash"), "</div>",
+      "<h2 id='delete-account-title'>", t("Delete your account?", "حذف الحساب؟"), "</h2>",
+      "<p id='delete-account-description'>", t("Your account, contracts, analyses and conversations will be permanently deleted. This action cannot be undone.", "سيُحذف حسابك وجميع عقودك ونتائج التحليل والمحادثات نهائيًا. لا يمكن التراجع عن هذا الإجراء."), "</p>",
+      "<p class='delete-dialog-error' id='delete-account-error' role='alert' hidden></p>",
+      "<div class='delete-dialog-actions'><button class='button button-secondary' type='button' id='cancel-delete-account' autofocus>", t("Cancel", "إلغاء"), "</button><button class='button delete-confirm-button' type='button' id='confirm-delete-account'>", t("Delete account", "حذف الحساب"), "</button></div></dialog>",
       "</div>"
     ].join("");
     return shell("account", t("Account", "الحساب"), content);
@@ -1970,6 +1977,31 @@
   }
 
   if (page === "account") {
+    var deleteAccount = document.getElementById("delete-account");
+    var deleteDialog = document.getElementById("delete-account-dialog");
+    var cancelDelete = document.getElementById("cancel-delete-account");
+    var confirmDelete = document.getElementById("confirm-delete-account");
+    var deleteError = document.getElementById("delete-account-error");
+    deleteAccount.addEventListener("click", function () { deleteError.hidden = true; deleteDialog.showModal(); });
+    cancelDelete.addEventListener("click", function () { deleteDialog.close(); });
+    deleteDialog.addEventListener("cancel", function (event) { if (confirmDelete.disabled) event.preventDefault(); });
+    confirmDelete.addEventListener("click", async function () {
+      deleteError.hidden = true;
+      cancelDelete.disabled = true;
+      setBusy(confirmDelete, true, t("Deleting…", "جارٍ الحذف…"));
+      try {
+        await request("DELETE", "/api/auth/me");
+        clearSession();
+        location.replace(pageUrl("/signin/"));
+      } catch (error) {
+        if (!error.redirected) {
+          setBusy(confirmDelete, false);
+          cancelDelete.disabled = false;
+          deleteError.textContent = t("Account deletion could not be completed. Some contracts may have been deleted. Please try again.", "تعذّر إكمال حذف الحساب. قد تكون بعض العقود قد حُذفت. يرجى المحاولة مرة أخرى.");
+          deleteError.hidden = false;
+        }
+      }
+    });
     request("GET", "/api/auth/me").then(function (user) {
       document.getElementById("account-email").textContent = user.email;
       // Accounts created before names were added have none, so the dash stays.

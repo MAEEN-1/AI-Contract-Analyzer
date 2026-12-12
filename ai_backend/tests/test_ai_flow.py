@@ -44,6 +44,18 @@ def test_rag_sources_come_from_original_passages():
     assert response["sources"] == [{"page": 3, "text": "USD 500 per month"}]
 
 
+def test_arabic_question_with_english_terms_requests_arabic():
+    class CapturingResponder(FakeResponder):
+        def invoke(self, messages):
+            self.messages = messages
+            return self.result
+
+    model = CapturingResponder(RagAnswer(answer="لا يمكن التأكد", supported=True, source_ids=[1]))
+    answer_question("هل IBAN ما زال فعال؟", [{"page_number": 1, "chunk_text": "Account confirmation"}], model=model)
+    assert "Answer language: Arabic" in model.messages[1][1]
+    assert "Current date (UTC+03:00)" in model.messages[1][1]
+
+
 def test_rag_rejects_unknown_source_ids():
     model = FakeResponder(RagAnswer(answer="Claim", supported=True, source_ids=[2]))
     with pytest.raises(ValueError, match="invalid source ID"):

@@ -109,10 +109,11 @@ ol { margin: 0; padding: 0; list-style: none; }
 /* Arabic letters must stay joined, so no letter spacing under the English name */
 .wordmark small:lang(ar) { margin-top: 3px; font-size: 11px; letter-spacing: 0; }
 :root[lang="en"] .wordmark > span { letter-spacing: .04em; }
-.mark { display: block; flex: none; }
+.mark { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 1.5px solid #4186b2; border-radius: 8px; background: #fff; color: #193a61; }
+.mark svg { width: 30px; height: 30px; }
 .on-dark .wordmark { color: var(--on-hero); }
 .on-dark .wordmark small { color: var(--hero-soft); }
-.on-dark .mark, .sidebar .mark { border-radius: var(--radius); outline: 1px solid #8dbddd; outline-offset: -1px; }
+.on-dark .mark, .sidebar .mark { border-color: #81c0df; background: transparent; color: #fff; }
 
 /* Buttons */
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--control); padding: 0 16px; border: 1px solid transparent; border-radius: var(--radius); font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; }

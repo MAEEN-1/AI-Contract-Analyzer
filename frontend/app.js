@@ -143,7 +143,7 @@
   function brand() {
     return [
       "<a class='wordmark' href='/'>",
-      "<img class='mark' src='", new URL("maeen-logo.svg", scriptRoot).href, "' width='34' height='34' alt=''>",
+      "<span class='mark' aria-hidden='true'><svg viewBox='0 0 64 64' fill='none'><path d='M18 42V22l14 12 14-12v20' stroke='currentColor' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/></svg></span>",
       t("<span>MAEEN <small lang='ar'>معين</small></span>", "<span>معين <small lang='en'>MAEEN</small></span>"),
       "<span class='sr-only'>", t(", home page", "، الصفحة الرئيسية"), "</span></a>"
     ].join("");

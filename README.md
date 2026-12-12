@@ -15,8 +15,8 @@ MAEEN is a bilingual Arabic and English platform for analyzing PDF contracts and
 
 ## How it works
 
-1. Register and activate your account with the code sent to your email.
-2. Choose a text-based PDF and consent to AI processing. MAEEN uploads it, starts analysis, and displays its progress.
+1. Register, activate your account with the code sent to your email, and review the AI processing consent.
+2. Choose a text-based PDF. MAEEN uploads it, starts analysis, and displays its progress after consent is given.
 3. Review the summary, extracted details, and cited findings.
 4. Ask questions about the completed document and review the cited passages.
 

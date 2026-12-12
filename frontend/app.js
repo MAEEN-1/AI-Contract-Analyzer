@@ -605,7 +605,6 @@
       "<div class='dropzone' id='dropzone'><span class='empty-icon'>", icon("upload"), "</span><h2>", t("Drag and drop the contract file here", "اسحب ملف العقد وأفلته هنا"), "</h2><p>", t("Or choose the file from your device. Accepted format: PDF. Maximum size: 50 MB.", "أو اختر الملف من جهازك. الصيغة المقبولة: PDF، والحد الأقصى للحجم: 50 ميغابايت."), "</p>",
       "<button class='button button-secondary' type='button' id='select-file'>", t("Choose file", "اختيار ملف"), "</button><input class='file-input' id='file-input' type='file' accept='.pdf,application/pdf' tabindex='-1' aria-hidden='true'></div>",
       "<div class='file-row' id='file-preview' hidden><div><strong id='file-name'></strong><span id='file-size'></span></div><button class='button-link' type='button' id='remove-file'>", t("Remove", "إزالة"), "</button></div>",
-      "<label class='upload-consent'><input type='checkbox' id='upload-consent'><span>", t("I agree to send document text, my inquiries and assistant messages to OpenAI for analysis and answers. I can withdraw consent from my account.", "أوافق على إرسال نص المستند واستفساراتي ورسائلي إلى OpenAI للتحليل والإجابة. يمكنني سحب الموافقة من صفحة حسابي."), "</span></label>",
       "<p class='alert' id='upload-error' role='alert' hidden></p>",
       "<div class='upload-actions'><button class='button button-primary' type='button' id='upload-submit'>", t("Upload contract", "رفع العقد"), "</button></div>",
       "</section>",
@@ -775,13 +774,16 @@
   // Calls the General Backend and resolves with its JSON reply. A failure has .status
   // (0 when the backend cannot be reached) and .detail from the backend.
   var consentDialogPromise = null;
+  function ensureAiConsent() {
+    if (!consentDialogPromise) {
+      consentDialogPromise = askAiConsent().finally(function () { consentDialogPromise = null; });
+    }
+    return consentDialogPromise;
+  }
   function request(method, apiPath, options) {
     return sendRequest(method, apiPath, options).catch(function (error) {
       if (error.status !== 403 || error.detail !== "AI processing consent is required") throw error;
-      if (!consentDialogPromise) {
-        consentDialogPromise = askAiConsent().finally(function () { consentDialogPromise = null; });
-      }
-      return consentDialogPromise.then(function (agreed) {
+      return ensureAiConsent().then(function (agreed) {
         if (!agreed) { error.consentCancelled = true; throw error; }
         return sendRequest(method, apiPath, options);
       });
@@ -795,16 +797,19 @@
     dialog.innerHTML = [
       "<h2 id='ai-consent-title'>", t("AI processing", "المعالجة بالذكاء الاصطناعي"), "</h2>",
       "<p>", t("MAEEN sends document text and your questions or messages to OpenAI for analysis and answers. You can withdraw your consent from your account.", "ترسل معين نص المستند وأسئلتك أو رسائلك إلى OpenAI للتحليل والإجابة. يمكنك سحب موافقتك من صفحة حسابك."), "</p>",
+      "<label class='ai-consent-check'><input type='checkbox' data-consent-check><span>", t("I agree to AI processing as described above.", "أوافق على المعالجة بالذكاء الاصطناعي كما هو موضح أعلاه."), "</span></label>",
       "<p class='delete-dialog-error' role='alert' hidden></p>",
-      "<div class='delete-dialog-actions'><button class='button button-secondary' type='button' data-cancel autofocus>", t("Cancel", "إلغاء"), "</button><button class='button button-primary' type='button' data-agree>", t("Agree and continue", "أوافق وأتابع"), "</button></div>"
+      "<div class='delete-dialog-actions'><button class='button button-secondary' type='button' data-cancel autofocus>", t("Cancel", "إلغاء"), "</button><button class='button button-primary' type='button' data-agree disabled>", t("Agree and continue", "أوافق وأتابع"), "</button></div>"
     ].join("");
     document.body.appendChild(dialog);
     var cancel = dialog.querySelector("[data-cancel]");
     var agree = dialog.querySelector("[data-agree]");
+    var consentCheck = dialog.querySelector("[data-consent-check]");
+    consentCheck.addEventListener("change", function () { agree.disabled = !consentCheck.checked; });
     return new Promise(function (resolve) {
       function finish(value) { dialog.close(); dialog.remove(); resolve(value); }
       cancel.addEventListener("click", function () { finish(false); });
-      dialog.addEventListener("cancel", function (event) { event.preventDefault(); if (!agree.disabled) finish(false); });
+      dialog.addEventListener("cancel", function (event) { event.preventDefault(); if (!cancel.disabled) finish(false); });
       agree.addEventListener("click", function () {
         cancel.disabled = true;
         setBusy(agree, true, t("Saving…", "جارٍ الحفظ…"));
@@ -1467,18 +1472,12 @@
         showUploadError(t("Please select the contract file first.", "يرجى اختيار ملف العقد أولًا."));
         return;
       }
-      if (!document.getElementById("upload-consent").checked) {
-        showUploadError(t("Please agree to AI processing before uploading.", "يرجى الموافقة على المعالجة بالذكاء الاصطناعي قبل الرفع."));
-        document.getElementById("upload-consent").focus();
-        return;
-      }
       var file = selectedFile;
       var form = new FormData();
       form.append("file", file);
       uploadError.hidden = true;
       setBusy(uploadSubmit, true, t("Uploading…", "جارٍ الرفع…"));
       try {
-        await request("POST", "/api/auth/ai-consent");
         var contract = await request("POST", "/api/contracts", {
           body: form,
           onProgress: function (part) {
@@ -1504,6 +1503,9 @@
   }
 
   if (page === "dashboard") {
+    request("GET", "/api/auth/me").then(function (user) {
+      if (!user.ai_consent_at) return ensureAiConsent();
+    }).catch(function (error) { if (!error.redirected) showToast(errorMessage(error)); });
     var recentContracts = document.getElementById("recent-contracts");
     loadContracts().then(function (list) {
       ["uploaded", "processing", "completed", "failed"].forEach(function (status) {

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 
-from dependencies.F_auth import get_current_user
+from dependencies.F_auth import require_ai_consent
 from models.F_assistant_data import AssistantReply, AssistantRequest
 from services.F_assistant_service import (
     AssistantFailed,
@@ -14,7 +14,7 @@ router = APIRouter()
 
 
 @router.post("/api/assistant/chat", response_model=AssistantReply)
-def chat(data: AssistantRequest, user=Depends(get_current_user)):
+def chat(data: AssistantRequest, user=Depends(require_ai_consent)):
     wait_seconds = take_rate_slot(str(user.id))
     if wait_seconds:
         raise HTTPException(

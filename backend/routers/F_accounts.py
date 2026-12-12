@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
+from datetime import datetime, timezone
 from httpx import RequestError
 from pydantic import ValidationError
 from supabase_auth.errors import (
@@ -259,4 +260,32 @@ def me(user=Depends(get_current_user)):
         "email": user.email,
         "first_name": metadata.get("first_name"),
         "last_name": metadata.get("last_name"),
+        "ai_consent_at": (getattr(user, "app_metadata", None) or {}).get("maeen_ai_consent_at"),
     }
+
+
+def update_ai_consent(user, consent):
+    from services.F_supabase_client import get_supabase_client
+    client = get_supabase_client()
+    value = datetime.now(timezone.utc).isoformat() if consent else None
+    try:
+        metadata = dict(getattr(user, "app_metadata", None) or {})
+        metadata["maeen_ai_consent_at"] = value
+        client.auth.admin.update_user_by_id(str(user.id), {"app_metadata": metadata})
+    except (RequestError, AuthRetryableError) as error:
+        raise HTTPException(status_code=503, detail="Consent could not be saved") from error
+    except (AuthApiError, AuthUnknownError) as error:
+        raise HTTPException(status_code=502, detail="Consent could not be saved") from error
+    finally:
+        client.auth.close()
+    return {"ai_consent_at": value}
+
+
+@router.post("/api/auth/ai-consent")
+def give_ai_consent(user=Depends(get_current_user)):
+    return update_ai_consent(user, True)
+
+
+@router.delete("/api/auth/ai-consent")
+def withdraw_ai_consent(user=Depends(get_current_user)):
+    return update_ai_consent(user, False)

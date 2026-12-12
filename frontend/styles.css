@@ -409,6 +409,8 @@ textarea.input { height: auto; min-height: 88px; padding: 7px 12px; line-height:
 .field-row strong { font-weight: 500; }
 .account-login p { margin: 4px 0 16px; }
 .account-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.upload-consent { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; color: var(--text); cursor: pointer; }
+.upload-consent input { flex: none; width: 18px; height: 18px; margin-top: 4px; accent-color: var(--accent); }
 .account-delete-dialog { width: min(440px, calc(100% - 32px)); max-width: none; padding: 28px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); color: var(--text); box-shadow: 0 20px 60px #0b172d40; }
 .account-delete-dialog::backdrop { background: #0b172d99; }
 .delete-dialog-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 18px; border-radius: 10px; background: var(--danger-soft); color: var(--danger); }

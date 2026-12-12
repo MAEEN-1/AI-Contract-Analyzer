@@ -76,3 +76,10 @@ def get_current_user(
         )
 
     return user
+
+
+def require_ai_consent(user=Depends(get_current_user)):
+    metadata = getattr(user, "app_metadata", None) or {}
+    if not metadata.get("maeen_ai_consent_at"):
+        raise HTTPException(status_code=403, detail="AI processing consent is required")
+    return user

@@ -172,7 +172,7 @@ def fake_db(monkeypatch):
 def signed_in_as():
     def sign_in(user_id):
         app.dependency_overrides[get_current_user] = (
-            lambda: SimpleNamespace(id=user_id, email="user@example.com")
+            lambda: SimpleNamespace(id=user_id, email="user@example.com", app_metadata={"maeen_ai_consent_at": "2026-01-01"})
         )
 
     yield sign_in

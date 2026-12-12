@@ -10,12 +10,13 @@ MAEEN is a bilingual Arabic and English platform for analyzing PDF contracts and
 - Ask questions about an analyzed document and view answers with source passages and conversation history.
 - Translate an analysis between Arabic and English and optionally apply a suggested document name.
 - Use the MAEEN Assistant for general questions or questions about a selected contract.
+- Control consent to send document text and questions to OpenAI, and withdraw it from the account page.
 - Switch between Arabic and English and between light and dark themes.
 
 ## How it works
 
 1. Register and activate your account with the code sent to your email.
-2. Upload a text-based PDF. MAEEN starts analysis and displays its progress.
+2. Choose a text-based PDF and consent to AI processing. MAEEN uploads it, starts analysis, and displays its progress.
 3. Review the summary, extracted details, and cited findings.
 4. Ask questions about the completed document and review the cited passages.
 

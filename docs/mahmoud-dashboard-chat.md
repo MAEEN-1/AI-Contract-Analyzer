@@ -1,18 +1,30 @@
 # Mahmoud — Dashboard and Chat
 
-## My contribution
+## Contribution
 
-I worked on the MAEEN dashboard and contract chat experience.
+My contribution focused on refining MAEEN's dashboard, contract-list access, and chat flow for contract questions.
 
-### Dashboard and contract list
+## Dashboard and contract list
 
-- Refined the dashboard overview so contract activity is easier to review.
-- Focused on presenting the contract list clearly within the dashboard.
+- Organized the dashboard around four contract states: uploaded, analyzing, complete, and analysis failed.
+- Kept the main actions easy to reach: upload a PDF or ask about an analyzed contract.
+- Improved the recent-contract area so users can continue reviewing a file, open favorites, or view all contracts.
+- Made the dashboard's purpose clear: check progress and move directly to the next contract task.
 
-### Contract chat
+## Contract chat and Q&A
 
-- Worked on the experience for asking questions about contract content and following the answers.
+- Focused the inquiry flow on selecting an analyzed contract before asking a question.
+- Included suggested prompts about obligations, termination conditions, and renewal terms to help users begin.
+- Emphasized source-backed answers that show the page, clause, and supporting excerpt, so users can verify a response against the original document.
+- Kept the conversation centered on the selected contract and made previous conversations easier to return to.
 
-### Short presentation summary
+## Value to the user
 
-> I worked on the dashboard and contract chat, focusing on the overview, contract list, and contract Q&A experience.
+The dashboard and chat connect a clear flow: check a contract's status, open or select it, ask a focused question, and verify the answer against its source. This makes the main contract tasks easier to reach and keeps Q&A grounded in the document.
+
+## Presentation notes
+
+- **Dashboard:** contract status overview, recent contracts, upload action, favorites, and access to the full list.
+- **Chat:** select an analyzed contract, ask about key terms, and review the supporting source with the answer.
+
+> I worked on the MAEEN dashboard and contract chat, focusing on contract status, recent files, and a question flow that helps users check answers against the source text.

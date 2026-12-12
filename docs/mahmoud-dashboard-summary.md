@@ -16,6 +16,49 @@ The Q&A flow starts by choosing an analyzed contract. Suggested questions about 
 
 The dashboard helps users see where each contract stands; the chat helps them investigate a specific document. Together, they provide a straightforward route from contract overview to a focused question and a source-backed answer.
 
+## Python example: formatting contract references
+
+This standalone example shows Python dataclasses, type hints, iteration, and filtering while formatting the page and clause references shown beside an answer. It illustrates the project flow and is not presented as production code already integrated into the application.
+
+```python
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class ContractSource:
+    page: int
+    clause: str
+    excerpt: str
+
+
+def format_sources(sources: Iterable[ContractSource]) -> list[str]:
+    references = []
+    for source in sources:
+        if source.page < 1:
+            continue
+
+        excerpt = source.excerpt.strip()
+        if not excerpt:
+            continue
+
+        label = f"Page {source.page}"
+        clause = source.clause.strip()
+        if clause:
+            label += f" - {clause}"
+
+        references.append(f"{label}: {excerpt}")
+
+    return references
+
+
+example_sources = [
+    ContractSource(3, "Renewal", "The term renews annually."),
+    ContractSource(0, "Invalid page", "This source is skipped."),
+]
+print("\n".join(format_sources(example_sources)))
+```
+
 ## Short explanation
 
 > I focused on the dashboard and contract chat: making contract status and next steps easier to see, then helping users ask about an analyzed contract and verify answers against their source.

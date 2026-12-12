@@ -1,28 +1,73 @@
-# AI-Contract-Analyzer
-AI-powered platform for contract analysis and RAG-based contract Q&amp;A.
+# MAEEN AI Contract Analyzer
+
+MAEEN is a bilingual Arabic and English platform for analyzing PDF contracts and asking questions grounded in their text. It uses retrieval-augmented generation (RAG) to find relevant passages and return answers with page references.
+
+## Features
+
+- Create an account, verify an email address, sign in, and manage or delete the account.
+- Upload, search, favorite, and delete PDF contracts up to 50 MB.
+- Generate summaries, identify obligations and potential risks, and review cited pages.
+- Ask questions about an analyzed document and view answers with source passages and conversation history.
+- Translate an analysis between Arabic and English and optionally apply a suggested document name.
+- Use the MAEEN Assistant for general questions or questions about a selected contract.
+- Switch between Arabic and English and between light and dark themes.
+
+## How it works
+
+1. Register and activate your account with the code sent to your email.
+2. Upload a text-based PDF. MAEEN starts analysis and displays its progress.
+3. Review the summary, extracted details, and cited findings.
+4. Ask questions about the completed document and review the cited passages.
+
+AI-generated findings should be checked against the original document and do not replace professional legal advice.
+
+## Project structure
+
+| Directory | Contents |
+| --- | --- |
+| `frontend/` | HTML, CSS, and JavaScript interface |
+| `backend/` | FastAPI, authentication, contract management, and AI integration |
+| `ai_backend/` | PDF extraction, analysis, embeddings, retrieval, and cited answers |
+| `supabase/` | Database migrations and schema verification |
+| `docs/` | Database, backend, and frontend documentation |
+
+## Local setup
+
+You need Python 3.10 or newer, a Supabase project with the migrations applied, and an OpenAI API key with access to the configured models. Account verification also requires correctly configured Supabase authentication email delivery. OpenAI requests may incur usage charges.
+
+Create a virtual environment and install the backend dependencies from the repository root:
+
+```bash
+python -m venv .venv
+# Activate .venv using the command for your operating system.
+python -m pip install -r backend/requirements.txt
+```
+
+Copy `backend/.env.example` to `backend/.env` and configure `SUPABASE_URL`, `SUPABASE_KEY` (service role), `SUPABASE_DB_URL`, `OPENAI_API_KEY`, `CHAT_MODEL`, and `FRONTEND_URL`. Set `EMBEDDING_MODEL` to a model producing 1536-dimensional vectors, such as `text-embedding-3-small`. Set `FRONTEND_URL` to the exact frontend origin, such as `http://localhost:3000`. The backend supplies `SUPABASE_SERVICE_ROLE_KEY` from `SUPABASE_KEY` when it is not set separately.
+
+Keep all keys and database credentials in server-side environment variables. Never commit `.env` files or expose service-role credentials in frontend code.
 
 ## General Backend (FastAPI)
 
 The backend lives in `backend/` and provides Supabase authentication, contract upload and management, AI analysis, and cited contract Q&A. Endpoints and setup are in [docs/BACKEND_HANDOFF.md](docs/BACKEND_HANDOFF.md).
 
-Run it locally (Python 3.10+, tested on 3.14):
+Start the API from the repository root:
 
 ```bash
 cd backend
-python -m pip install -r requirements.txt
-cp .env.example .env   # then fill in the values
-python -m uvicorn main:app --reload
+python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 The API is then on `http://127.0.0.1:8000`, with interactive docs at `/docs`.
 
-Run the tests (they use a fake Supabase and never touch MAEEN):
+Run the backend and AI tests from the repository root:
 
 ```bash
-cd backend
-python -m pip install -r requirements-dev.txt
-python -m pytest
+python -m pip install -r backend/requirements-dev.txt
+python -m pytest backend/tests ai_backend/tests -q
 ```
+
+The backend tests use a fake Supabase client and the AI tests use test doubles for external services.
 
 ## Frontend
 
@@ -31,7 +76,7 @@ The frontend lives in `frontend/` (plain HTML, CSS and JavaScript, no build step
 Run it next to the backend:
 
 1. In `backend/.env`, set `FRONTEND_URL` to the exact address the frontend will use, for example `http://localhost:3000`. Separate several addresses with commas, for example the local site and the Netlify site.
-2. Serve the folder: `npx serve frontend -l 3000`, then open `http://localhost:3000`.
+2. From the repository root, run `python -m http.server 3000 --directory frontend`, then open `http://localhost:3000`.
 
 The frontend uses `http://127.0.0.1:8000` locally. Hosted sites can set `window.MAEEN_API_URL` before loading `app.js`; otherwise requests use the site's own origin. Design decisions are in [docs/FRONTEND_DESIGN.md](docs/FRONTEND_DESIGN.md).
 
@@ -39,14 +84,7 @@ The frontend uses `http://127.0.0.1:8000` locally. Hosted sites can set `window.
 
 The project uses Supabase as the database, authentication, private PDF storage, and vector-search infrastructure for the AI Contract Analyzer.
 
-The database implementation has been applied and verified in the existing Supabase project:
-
-```text
-Project name: MAEEN
-Project ID: qtgxldycxaghkvgsxbet
-Region: ap-northeast-1
-Status: ACTIVE_HEALTHY
-```
+Apply and verify the migrations against your configured Supabase project before running the application.
 
 The frontend must not connect directly to PostgreSQL, private Storage operations, OpenAI, or the AI Backend. The intended architecture is:
 
@@ -135,7 +173,7 @@ m: 16
 ef_construction: 64
 ```
 
-The `1536` dimension is a provisional compatibility assumption because the AI Backend repository and its embedding configuration were not available during database implementation. It is compatible with commonly used models such as OpenAI `text-embedding-3-small`. Before production ingestion, confirm the exact AI Backend model and output dimension. If the actual dimension differs, update the vector column and index in a new migration before inserting embeddings.
+The AI backend validates that embeddings have 1536 dimensions. Configure a compatible embedding model, such as `text-embedding-3-small`.
 
 ### Timestamps and indexes
 
@@ -165,34 +203,14 @@ docs/MAEEN_DATABASE_REVIEW_REPORT.md
 
 The migration creates the schema, constraints, indexes, triggers, RLS policies, pgvector index, and private Storage bucket. The verification SQL checks the schema-level requirements. The migration verification script performs static checks and can run live verification when `DATABASE_URL` and `psql` are available.
 
-### Verification status
+### Verification and limitations
 
-The following behaviors were tested in MAEEN using temporary Seed Data inside a transaction:
+The migration verification script checks the schema statically and can run SQL checks against a configured database. See `supabase/tests/verify_schema.sql` and `docs/DATABASE_SCHEMA.md` for the checks and database design.
 
-- User A can read User A's contract, analysis, chunks, and chat history.
-- User A cannot read User B's contract, analysis, chunks, or chat history.
-- Authenticated direct `INSERT` is rejected by RLS.
-- Authenticated direct `UPDATE` affects zero rows.
-- Authenticated direct `DELETE` affects zero rows.
-- Deleting a contract cascades to analysis results, document chunks, and chat history.
-- The test transaction was rolled back.
-- No test users or test records remain in MAEEN.
-
-Migration `002` (2026-10-07) removed all table access from `anon`, made `authenticated` read-only (RLS still filters rows) and set a PDF size cap; migration `003` set that cap to 50 MB. `supabase/tests/verify_schema.sql` checks both.
-
-The Supabase Security Advisor reports no database lints. Its one remaining warning is an Auth setting: leaked password protection is off because it requires the Supabase Pro plan. Minimum password length is 8.
-
-### Integration notes
-
-The current frontend repository contains UI code and mock API behavior, but no complete General Backend or AI Backend implementation was available for direct contract comparison. Before production integration, confirm the following with the backend teams:
-
-1. The exact embedding model and vector dimension.
-2. The exact Storage bucket and object path used by General Backend.
-3. The contract and response schemas used by General Backend.
-4. The chunk insertion payload used by AI Backend.
-5. The analysis JSON and chat source payloads returned by AI Backend.
-
-Do not rebuild the database or modify application logic when integrating this layer. Apply the Supabase migration through the project's normal migration workflow and keep the service-role credentials server-side only.
+- PDFs must contain extractable text. OCR for scanned PDFs is not implemented.
+- Analysis runs in the API process. A server restart can interrupt an analysis and leave its status as processing. See `backend/recover_stale_analysis.py` for recovery.
+- Deleting an account removes its stored contract files before deleting the account and associated database records. If deletion fails partway through, some files may already have been removed and the operation can be retried. Concurrent uploads during deletion require further verification.
+- Answers are generated from retrieved passages and can be incorrect. A document cannot establish the current operational status of an external account.
 
 ## Database repository
 

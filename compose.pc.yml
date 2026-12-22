@@ -1,0 +1,26 @@
+name: maeen-pc
+
+services:
+  maeen:
+    build: .
+    env_file:
+      - .env.pc
+    ports:
+      - "127.0.0.1:3001:3001"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3001/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  tunnel:
+    image: ngrok/ngrok:latest
+    command: ["http", "--url=https://${NGROK_DOMAIN}", "maeen:3001"]
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
+    depends_on:
+      maeen:
+        condition: service_healthy
+    restart: unless-stopped

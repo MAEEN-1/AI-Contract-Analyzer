@@ -1,0 +1,10 @@
+.git
+.idea
+**/.env
+.env.pc
+**/__pycache__/
+**/.pytest_cache/
+**/.pytest-tmp-*/
+**/*.pyc
+**/tests/
+ai_backend/Data/
